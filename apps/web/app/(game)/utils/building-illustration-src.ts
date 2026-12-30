@@ -171,6 +171,10 @@ export const TRIBE_ILLUSTRATION_OVERRIDES: Partial<
   ]),
 };
 
+export const getNavigationIllustrationSrc = (
+  page: 'resources' | 'village' | 'map',
+): string => versionUrl(`/illustrations/navigation/${page}.webp`);
+
 const resolveIllustrationUrl = (filename: string, tribe?: Tribe): string => {
   const matchedTribe =
     tribe !== undefined
