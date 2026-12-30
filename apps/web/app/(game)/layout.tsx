@@ -12,21 +12,21 @@ import {
 } from 'react-router';
 import type { ToasterProps } from 'sonner';
 import type { Route } from '@react-router/types/app/(game)/+types/layout';
-import { useMediaQuery } from 'app/(game)/(village-slug)/hooks/dom/use-media-query';
 import { GameStartupSplash } from 'app/(game)/components/game-startup-splash';
 import { Notifier } from 'app/(game)/components/notifier';
 import { serverExistAndLockMiddleware } from 'app/(game)/middleware/server-already-open-middleware';
-import { ApiProvider } from 'app/(game)/providers/api-provider';
-import { getGameWorldListing } from 'app/(public)/(game-worlds)/utils/game-world-listing';
+import { ApiProvider } from 'app/(game)/providers/api/api-provider';
 import { HeadLinks } from 'app/components/head-links';
 import { ThemedDocument } from 'app/components/themed-document';
 import { Toaster } from 'app/components/ui/toaster';
+import { useMediaQuery } from 'app/hooks/use-media-query';
 import { pushGameWorldOpened } from 'app/instrumentation/product-events';
 import { i18n, isAvailableLocale } from 'app/localization/i18n';
 import { loadAppTranslations } from 'app/localization/loaders/app';
 import { CookieContext } from 'app/providers/cookie-context';
 import { CookieProvider } from 'app/providers/cookie-provider';
 import { getCookie, LOCALE_COOKIE_NAME } from 'app/utils/device';
+import { getGameWorldListing } from 'app/utils/game-world-listing';
 
 export { ErrorBoundary } from 'app/(game)/error-boundary';
 

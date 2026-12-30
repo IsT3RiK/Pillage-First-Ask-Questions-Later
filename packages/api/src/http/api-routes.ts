@@ -82,7 +82,7 @@ import {
 } from './controllers/marketplace-controllers';
 import { getOasesWithAnimals } from './controllers/oasis-animal-finder-controllers';
 import { getTilesWithBonuses } from './controllers/oasis-bonus-finder-controllers';
-import { abandonOasis, occupyOasis } from './controllers/oasis-controllers';
+import { abandonOasis } from './controllers/oasis-controllers';
 import {
   getMe,
   getPlayerBySlug,
@@ -149,6 +149,7 @@ import {
 import { getUnitImprovements } from './controllers/unit-improvement-controllers';
 import { getResearchedUnits } from './controllers/unit-research-controllers';
 import {
+  abandonVillage,
   getGatherersHutExpeditions,
   getOccupiableOasisInRange,
   getVillageBySlug,
@@ -254,11 +255,11 @@ export const apiRoutes = [
   createRoute(getVillageEvents),
   createRoute(getVillageEventsByType),
   createRoute(renameVillage),
+  createRoute(abandonVillage),
   createRoute(relocateReinforcements),
   createRoute(returnReinforcements),
   createRoute(relocateSentReinforcements),
   createRoute(returnSentReinforcements),
-  createRoute(occupyOasis),
   createRoute(abandonOasis),
   createRoute(getOccupiableOasisInRange),
   createRoute(rearrangeBuildingFields),

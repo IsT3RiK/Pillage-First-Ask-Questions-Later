@@ -18,29 +18,30 @@ import {
   isGatherersHutGatheringTripEvent,
   isHeroRevivalEvent,
   isHuntersLodgeHuntEvent,
-  isOasisOccupationTroopMovementEvent,
+  isOffensiveTroopMovementType,
   isReinforcementsTroopMovementEvent,
   isRelocationTroopMovementEvent,
+  isTroopMovementEvent,
   isTroopTrainingEvent,
   isUnitImprovementEvent,
   isUnitResearchEvent,
 } from '@pillage-first/utils/guards/event';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
-import { usePlayerVillageListing } from 'app/(game)/(village-slug)/hooks/use-player-village-listing';
-import { useServer } from 'app/(game)/(village-slug)/hooks/use-server';
+import { isGameNotificationEnabled } from 'app/(game)/hooks/notifications/use-game-notification-preferences';
+import { useGetNotificationPreference } from 'app/(game)/hooks/notifications/use-get-notification-preference';
+import { useNotificationPermission } from 'app/(game)/hooks/notifications/use-notification-permission';
 import { useApiWorker } from 'app/(game)/hooks/use-api-worker';
-import { isGameNotificationEnabled } from 'app/(game)/hooks/use-game-notification-preferences';
 import { useGameToast } from 'app/(game)/hooks/use-game-toast';
-import { useGetNotificationPreference } from 'app/(game)/hooks/use-get-notification-preference';
-import { useNotificationPermission } from 'app/(game)/hooks/use-notification-permission';
+import { usePlayerVillageListing } from 'app/(game)/hooks/use-player-village-listing';
+import { useServer } from 'app/(game)/hooks/use-server';
 import { useTabFocus } from 'app/(game)/hooks/use-tab-focus';
+import { useIntl } from 'app/hooks/use-intl';
 import {
   isControllerMessageErrorNotificationMessageEvent,
   isEventCreatedNotificationMessageEvent,
   isEventResolvedNotificationMessageEvent,
   isScheduledBuildingConstructionCancelledNotificationMessageEvent,
-} from 'app/(game)/providers/guards/api-notification-event-guards';
-import { useIntl } from 'app/hooks/use-intl';
+} from 'app/utils/api-notification-event-guards';
 
 type NotificationFactoryArgs = {
   formatNumber: (value: number) => string;
@@ -380,20 +381,46 @@ const getEventCreatedInfo = (
     };
   }
 
-  if (isOasisOccupationTroopMovementEvent(event)) {
-    const villageName = playerVillagesMap.get(event.villageId)!;
-    const { x, y } = getTileCoordinates(event.targetTileId, mapSize);
+  if (isTroopMovementEvent(event) && isOffensiveTroopMovementType(event.type)) {
+    const villageName = playerVillagesMap.get(event.villageId);
 
-    return {
-      toastTitle: t(
-        'Troops sent to occupy oasis at coordinates ({{x}}|{{y}}) from {{villageName}}',
-        {
-          villageName,
-          x,
-          y,
-        },
-      ),
-    };
+    if (!villageName) {
+      return;
+    }
+
+    const { x, y } = getTileCoordinates(event.targetTileId, mapSize);
+    const route = { villageName, x, y };
+
+    switch (event.type) {
+      case 'troopMovementRaid':
+        return {
+          toastTitle: t(
+            'Raid sent from {{villageName}} to ({{x}}|{{y}})',
+            route,
+          ),
+        };
+      case 'troopMovementScouting':
+        return {
+          toastTitle: t(
+            'Scouts sent from {{villageName}} to ({{x}}|{{y}})',
+            route,
+          ),
+        };
+      case 'troopMovementAnimalCapture':
+        return {
+          toastTitle: t(
+            'Hero sent from {{villageName}} to capture animals at ({{x}}|{{y}})',
+            route,
+          ),
+        };
+      case 'troopMovementOasisOccupation':
+        return {
+          toastTitle: t(
+            'Troops sent to occupy oasis at coordinates ({{x}}|{{y}}) from {{villageName}}',
+            route,
+          ),
+        };
+    }
   }
 
   if (isGatherersHutGatheringTripEvent(event)) {
