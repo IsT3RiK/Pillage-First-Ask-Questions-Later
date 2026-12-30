@@ -26,6 +26,7 @@ import {
   type ConstructionQueueDragHandlers,
   useConstructionQueueDrag,
 } from 'app/(game)/(village-slug)/hooks/use-construction-queue-drag';
+import { useCountdown } from 'app/(game)/(village-slug)/hooks/use-countdown';
 import { useGameLayoutState } from 'app/(game)/(village-slug)/hooks/use-game-layout-state';
 import {
   type ScheduledBuildingUpgrade,
@@ -41,7 +42,11 @@ import { calculateBuildingQueueEnd } from 'app/(game)/(village-slug)/utils/build
 import { getBuildingIllustrationSrc } from 'app/(game)/utils/building-illustration-src';
 import { getCurrentTime } from 'app/(game)/utils/timer';
 import { useIntl } from 'app/hooks/use-intl';
-import { formatRelativeDay, formatTime } from 'app/utils/time';
+import { formatDuration, formatRelativeDay, formatTime } from 'app/utils/time';
+
+const MS_IN_MINUTE = 60 * 1000;
+const MS_IN_HOUR = 60 * MS_IN_MINUTE;
+const MS_IN_DAY = 24 * MS_IN_HOUR;
 
 const iconClassName =
   'text-2xl lg:text-3xl bg-background text-muted-foreground px-2 py-2.5 box-content border border-border rounded-xs transition-colors';
@@ -371,34 +376,43 @@ const ConstructionQueueSummary = ({
 }: ConstructionQueueSummaryProps) => {
   const { t } = useTranslation();
   const intl = useIntl();
+  const currentTime = useCountdown();
+
+  const remainingTime = Math.max(0, endsAt - currentTime);
+  const day = formatRelativeDay(endsAt, currentTime, intl);
+  const time = intl.shortTime.format(endsAt);
+  const label = `${t('Everything finished')}: ${t('{{day}} at {{time}}', { day, time })}`;
+
+  // Seconds only matter during the last hour
+  const remainingLabel = formatDuration(
+    remainingTime > MS_IN_HOUR
+      ? Math.ceil(remainingTime / MS_IN_MINUTE) * MS_IN_MINUTE
+      : remainingTime,
+    intl,
+    { omitZeroSeconds: remainingTime > MS_IN_HOUR },
+  );
 
   return (
-    <dl
+    <span
       className={clsx(
-        'grid grid-cols-[auto_auto] gap-x-4 whitespace-nowrap leading-tight',
+        'flex whitespace-nowrap text-xs leading-tight tabular-nums',
         className,
       )}
+      title={label}
     >
-      <div>
-        <dt className="text-2xs text-muted-foreground">
-          {t('Time remaining')}
-        </dt>
-        <dd className="text-sm font-semibold">
-          <Countdown endsAt={endsAt} />
-        </dd>
-      </div>
-      <div>
-        <dt className="text-2xs text-muted-foreground">
-          {t('Everything finished')}
-        </dt>
-        <dd className="text-sm font-semibold tabular-nums">
-          {t('{{day}} at {{time}}', {
-            day: formatRelativeDay(endsAt, getCurrentTime(), intl),
-            time: intl.shortTime.format(endsAt),
-          })}
-        </dd>
-      </div>
-    </dl>
+      <span className="font-semibold">{remainingLabel}</span>
+      <span className="inline-flex items-center text-muted-foreground">
+        <IoIosArrowRoundForward
+          aria-hidden="true"
+          className="text-base"
+        />
+        <span className="sr-only">{label}</span>
+        <span aria-hidden="true">
+          {/* Within a day, the time alone is unambiguous */}
+          {remainingTime < MS_IN_DAY ? time : `${day} ${time}`}
+        </span>
+      </span>
+    </span>
   );
 };
 
@@ -423,7 +437,7 @@ const ConstructionQueueContent = ({
   const { total: buildingDurationModifier } =
     useComputedEffect('buildingDuration');
   const { pathname } = useLocation();
-  // Other pages have their content in the middle, so the queue stays in the corner there
+  // On desktop, other pages have their content in the middle, so the queue stays in the corner there
   const isCentered = /\/(?:resources|village)\/?$/u.test(pathname);
   const [selectedEventKey, setSelectedEventKey] = useState<string | null>(null);
 
@@ -544,7 +558,7 @@ const ConstructionQueueContent = ({
   return (
     <aside
       className={clsx(
-        'fixed bottom-[calc(max(var(--twsa-inset-bottom),2rem)+4.5rem)] left-safe z-30 flex max-w-[calc(100vw-var(--twsa-inset-left)-var(--twsa-inset-right)-1rem)] flex-col items-start gap-1 [contain:paint] transition-[bottom,color] lg:z-10',
+        'pointer-events-none fixed bottom-[calc(max(var(--twsa-inset-bottom),2rem)+4.5rem)] left-safe right-safe z-30 flex flex-col items-start gap-1 [contain:paint] transition-[bottom,color] *:pointer-events-auto lg:right-auto lg:z-10 lg:max-w-[calc(100vw-var(--twsa-inset-left)-var(--twsa-inset-right)-1rem)]',
         isCentered
           ? 'lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:items-center'
           : 'lg:bottom-14',
@@ -561,12 +575,15 @@ const ConstructionQueueContent = ({
       {isExtended && (
         <section
           aria-label={t('Construction queue')}
-          className="flex w-96 max-w-full flex-col overflow-hidden rounded-md border border-border bg-card"
+          className="flex w-96 max-w-[calc(100%-1rem)] flex-col self-center overflow-hidden rounded-md border border-border bg-card lg:max-w-full lg:self-auto"
         >
           <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-3 py-2">
             <h2 className="text-sm font-semibold">{t('Construction queue')}</h2>
             {queueEndsAt !== null && (
-              <ConstructionQueueSummary endsAt={queueEndsAt} />
+              <ConstructionQueueSummary
+                className="items-center gap-1"
+                endsAt={queueEndsAt}
+              />
             )}
           </header>
           <ul className="flex flex-col gap-1 p-1.5">
@@ -582,20 +599,19 @@ const ConstructionQueueContent = ({
           )}
         </section>
       )}
-      {!isExtended && !isWiderThanLg && queueEndsAt !== null && (
-        <ConstructionQueueSummary
-          className="rounded-sm border border-border bg-card/95 px-2 py-1"
-          endsAt={queueEndsAt}
-        />
-      )}
       <ul className="flex max-w-full items-center gap-1 overflow-x-auto rounded-md border border-border bg-card/95 p-1">
         {visibleSlots.map((slot) => renderSlot(slot, false))}
 
-        {isCentered && isWiderThanLg && !isExtended && queueEndsAt !== null && (
-          <li className="shrink-0 border-l border-border px-3">
-            <ConstructionQueueSummary endsAt={queueEndsAt} />
-          </li>
-        )}
+        {(isCentered || !isWiderThanLg) &&
+          !isExtended &&
+          queueEndsAt !== null && (
+            <li className="shrink-0 px-1.5">
+              <ConstructionQueueSummary
+                className="flex-col items-center"
+                endsAt={queueEndsAt}
+              />
+            </li>
+          )}
 
         <li className="shrink-0">
           <button
