@@ -96,6 +96,26 @@ export const formatFutureTimestamp = (
   };
 };
 
+/** Returns "today", "tomorrow" or a date, in the language of the player. */
+export const formatRelativeDay = (
+  futureTimestamp: number,
+  currentTimestamp: number,
+  intl: Pick<IntlFormatters, 'date' | 'relativeTime'>,
+): string => {
+  const future = new Date(futureTimestamp);
+
+  for (const dayOffset of [0, 1]) {
+    const day = new Date(currentTimestamp);
+    day.setDate(day.getDate() + dayOffset);
+
+    if (day.toDateString() === future.toDateString()) {
+      return intl.relativeTime.format(dayOffset, 'day');
+    }
+  }
+
+  return intl.date.format(future);
+};
+
 const MS_IN_HOUR = 60 * 60 * 1000;
 const MS_IN_DAY = 24 * MS_IN_HOUR;
 
