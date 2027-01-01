@@ -6,7 +6,7 @@ type EmptyBuildingFieldProps = {
 };
 
 const emptyBuildingFieldClassName =
-  'w-12 lg:w-20 h-8 lg:h-12 bg-green-900/50 hover:bg-green-800/70 transition-colors focus:ring-2 focus:ring-black/80 dark:focus:ring-ring cursor-pointer';
+  'pointer-events-auto w-[6.4cqw] h-[3.4cqw] bg-amber-100/50 hover:bg-amber-100/80 transition-colors focus:ring-2 focus:ring-black/80 dark:focus:ring-ring cursor-pointer';
 
 const emptyBuildingFieldStyle = {
   clipPath: 'ellipse(50% 50% at 50% 50%)',

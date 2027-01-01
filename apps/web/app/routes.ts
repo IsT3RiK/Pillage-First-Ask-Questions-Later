@@ -39,62 +39,71 @@ export default [
       route(':villageSlug', '(game)/(...village-slug)/page.tsx', [
         layout('(game)/layout.tsx', [
           layout('(game)/(...village-slug)/layout.tsx', [
-            route('resources', '(game)/(...village-slug)/(village)/page.tsx', {
-              id: 'resources-page',
-            }),
-            route('village', '(game)/(...village-slug)/(village)/page.tsx', {
-              id: 'village-page',
-            }),
-            route('map', '(game)/(...village-slug)/(map)/page.tsx', {
-              id: 'map-page',
-            }),
-            layout('(game)/(...village-slug)/fixed-width-layout.tsx', [
+            layout('(game)/(...village-slug)/main-scene-layout.tsx', [
               route(
-                'resources/:buildingFieldId',
-                '(game)/(...village-slug)/(village)/(...building-field-id)/page.tsx',
+                'resources',
+                '(game)/(...village-slug)/(village)/page.tsx',
                 {
-                  id: 'resource-building-field-id-page',
+                  id: 'resources-page',
                 },
               ),
-              route(
-                'village/:buildingFieldId',
-                '(game)/(...village-slug)/(village)/(...building-field-id)/page.tsx',
-                {
-                  id: 'village-building-field-id-page',
-                },
-              ),
-              route('hero', '(game)/(...village-slug)/(hero)/page.tsx'),
-              route(
-                'preferences',
-                '(game)/(...village-slug)/(preferences)/page.tsx',
-              ),
-              route(
-                'statistics',
-                '(game)/(...village-slug)/(statistics)/page.tsx',
-              ),
-              route('overview', '(game)/(...village-slug)/(overview)/page.tsx'),
-              route('quests', '(game)/(...village-slug)/(quests)/page.tsx'),
-              ...prefix('reports', [
-                index('(game)/(...village-slug)/(reports)/page.tsx'),
+              route('village', '(game)/(...village-slug)/(village)/page.tsx', {
+                id: 'village-page',
+              }),
+              route('map', '(game)/(...village-slug)/(map)/page.tsx', {
+                id: 'map-page',
+              }),
+              layout('(game)/(...village-slug)/popup-layout.tsx', [
                 route(
-                  ':reportId',
-                  '(game)/(...village-slug)/(reports)/(...report-id)/page.tsx',
+                  'resources/:buildingFieldId',
+                  '(game)/(...village-slug)/(village)/(...building-field-id)/page.tsx',
+                  {
+                    id: 'resource-building-field-id-page',
+                  },
                 ),
-              ]),
-              route(
-                'oasis-bonus-finder',
-                '(game)/(...village-slug)/(oasis-bonus-finder)/page.tsx',
-              ),
-              route(
-                'oasis-animal-finder',
-                '(game)/(...village-slug)/(oasis-animal-finder)/page.tsx',
-              ),
-              ...prefix('players', [
-                index('(game)/(...village-slug)/(players)/page.tsx'),
                 route(
-                  ':playerSlug',
-                  '(game)/(...village-slug)/(players)/(...player-slug)/page.tsx',
+                  'village/:buildingFieldId',
+                  '(game)/(...village-slug)/(village)/(...building-field-id)/page.tsx',
+                  {
+                    id: 'village-building-field-id-page',
+                  },
                 ),
+                route('hero', '(game)/(...village-slug)/(hero)/page.tsx'),
+                route(
+                  'preferences',
+                  '(game)/(...village-slug)/(preferences)/page.tsx',
+                ),
+                route(
+                  'statistics',
+                  '(game)/(...village-slug)/(statistics)/page.tsx',
+                ),
+                route(
+                  'overview',
+                  '(game)/(...village-slug)/(overview)/page.tsx',
+                ),
+                route('quests', '(game)/(...village-slug)/(quests)/page.tsx'),
+                ...prefix('reports', [
+                  index('(game)/(...village-slug)/(reports)/page.tsx'),
+                  route(
+                    ':reportId',
+                    '(game)/(...village-slug)/(reports)/(...report-id)/page.tsx',
+                  ),
+                ]),
+                route(
+                  'oasis-bonus-finder',
+                  '(game)/(...village-slug)/(oasis-bonus-finder)/page.tsx',
+                ),
+                route(
+                  'oasis-animal-finder',
+                  '(game)/(...village-slug)/(oasis-animal-finder)/page.tsx',
+                ),
+                ...prefix('players', [
+                  index('(game)/(...village-slug)/(players)/page.tsx'),
+                  route(
+                    ':playerSlug',
+                    '(game)/(...village-slug)/(players)/(...player-slug)/page.tsx',
+                  ),
+                ]),
               ]),
             ]),
           ]),

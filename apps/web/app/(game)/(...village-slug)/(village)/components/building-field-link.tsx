@@ -13,7 +13,8 @@ export const BuildingFieldLink = ({
 }: BuildingFieldLinkProps) => {
   // Resolve before a second click can use the details route as its base.
   const path = useResolvedPath({
-    pathname: String(buildingFieldId),
+    // The fields are rendered above both the page and its popups
+    pathname: `${buildingFieldId <= 18 ? 'resources' : 'village'}/${buildingFieldId}`,
     search: tab === undefined ? '' : `tab=${tab}`,
   });
 
