@@ -805,7 +805,7 @@
   "Save changes": "Enregistrer les modifications",
   "Schedule": "Planifier",
   "Schedule recurring marketplace transfers from this village to one of your other villages. Each transfer sends up to the delivery amounts while keeping the minimum resources and free merchants set under Advanced. Departures with no surplus resources or not enough free merchants are skipped. Pause a route to stop future departures while keeping its settings. Transfers already in progress will continue.": "Planifiez des transferts réguliers de la place du marché de ce village vers l'un de vos autres villages. Chaque transfert envoie au plus les quantités à livrer, tout en gardant le minimum de ressources et de marchands libres défini dans Avancé. Les départs sans surplus ou sans assez de marchands libres sont ignorés. Suspendez une route pour arrêter les prochains départs en gardant ses réglages. Les transferts déjà en cours se poursuivent.",
-  "Scheduled construction": "Construction planifiée",
+  "Scheduled construction": "Scheduled construction",
   "Scheduled construction cancelled": "Construction planifiée annulée",
   "Scheduled cost": "Coût planifié",
   "Scout": "Espionner",
