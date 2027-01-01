@@ -10,10 +10,13 @@ import { useTranslation } from 'react-i18next';
 import { getBuildingDefinition } from '@pillage-first/game-assets/utils/buildings';
 import type { BuildingField as BuildingFieldType } from '@pillage-first/types/models/building-field';
 import type { BuildingEvent } from '@pillage-first/types/models/game-event';
-import type { ResourceFieldComposition } from '@pillage-first/types/models/resource-field-composition';
 import { BuildingFieldLink } from 'app/(game)/(...village-slug)/(village)/components/building-field-link';
 import { BuildingUpgradeIndicator } from 'app/(game)/(...village-slug)/(village)/components/building-upgrade-indicator';
-import buildingFieldStyles from 'app/(game)/(...village-slug)/(village)/components/occupied-building-field.module.scss';
+import {
+  getBuildingFieldStyle,
+  getVillageBuildingVisualSpec,
+  type VillageBuildingVisualSpec,
+} from 'app/(game)/(...village-slug)/(village)/components/village-building-visual-spec';
 import { useBuildingActions } from 'app/(game)/(...village-slug)/(village)/hooks/use-building-actions';
 import { useBuildingVirtualLevel } from 'app/(game)/(...village-slug)/(village)/hooks/use-building-virtual-level';
 import { VillageMapContext } from 'app/(game)/(...village-slug)/(village)/providers/village-map-context';
@@ -23,27 +26,29 @@ import { BuildingUpgradeStatusContext } from 'app/(game)/(...village-slug)/provi
 import { CurrentVillageBuildingQueueContext } from 'app/(game)/(...village-slug)/providers/current-village-building-queue-context';
 import { useLongPress } from 'app/hooks/use-long-press';
 
-const occupiedBuildingFieldClassName =
-  'relative size-10 lg:size-16 rounded-full non-selectable border border-black/10 dark:border-border';
+const getLinkClassName = (
+  visualSpec: VillageBuildingVisualSpec | null,
+): string => {
+  if (!visualSpec) {
+    return 'inset-[10%] rounded-full';
+  }
+
+  // Keeps the sky around tall buildings from covering the plots behind them
+  return visualSpec.hasTallSpire
+    ? 'inset-x-[12%] top-[20%] bottom-[5%] rounded-2xl'
+    : 'inset-x-[8%] top-[10%] bottom-[4%] rounded-2xl';
+};
+
+const getBadgeTop = (buildingFieldId: BuildingFieldType['id']): number => {
+  // Walls have no artwork of their own, so the badge sits on the gate
+  if (buildingFieldId === 40) {
+    return 50;
+  }
+
+  return buildingFieldId <= 18 ? 78 : 90;
+};
 
 const noop = () => {};
-
-type ResourceBuildingClassesArgs = {
-  buildingFieldId: BuildingFieldType['id'];
-  resourceFieldComposition: ResourceFieldComposition;
-};
-
-const getResourceBuildingClasses = ({
-  buildingFieldId,
-  resourceFieldComposition,
-}: ResourceBuildingClassesArgs): string => {
-  return clsx(
-    buildingFieldStyles.building,
-    `rfc-${resourceFieldComposition}`,
-    buildingFieldStyles['building-resource'],
-    buildingFieldStyles[`building-resource-${buildingFieldId}`],
-  );
-};
 
 type OccupiedBuildingFieldProps = {
   buildingField: BuildingFieldType;
@@ -70,22 +75,20 @@ const OccupiedBuildingFieldContent = ({
   ...props
 }: OccupiedBuildingFieldContentProps) => {
   const { t } = useTranslation();
-  const { currentVillage, shouldShowBuildingNames } = use(VillageMapContext);
+  const { shouldShowBuildingNames } = use(VillageMapContext);
 
-  const { id: buildingFieldId, buildingId } = buildingField;
+  const { id: buildingFieldId, buildingId, level } = buildingField;
   const hasEvent = !!currentBuildingFieldBuildingEvent;
+  const visualSpec =
+    buildingFieldId > 18
+      ? getVillageBuildingVisualSpec(buildingFieldId, buildingId, level)
+      : null;
 
   return (
     <div
       data-building-field-id={buildingFieldId}
-      className={clsx(
-        buildingFieldId <= 18 &&
-          getResourceBuildingClasses({
-            buildingFieldId,
-            resourceFieldComposition: currentVillage.resourceFieldComposition,
-          }),
-        occupiedBuildingFieldClassName,
-      )}
+      className="relative non-selectable"
+      style={getBuildingFieldStyle(buildingField)}
       {...props}
     >
       <BuildingFieldLink
@@ -94,24 +97,20 @@ const OccupiedBuildingFieldContent = ({
         aria-label={t('View {{building}} details', {
           building: t(`BUILDINGS.${buildingId}.NAME`),
         })}
-        className="absolute inset-0 rounded-full focus:outline-hidden focus:ring-2 focus:ring-black/80 dark:focus:ring-ring"
-        {...linkProps}
-      >
-        {shouldShowBuildingNames && (
-          <span className="inline-flex flex-col lg:flex-row text-center text-3xs md:text-2xs px-0.5 md:px-1 z-10 bg-background border border-border rounded-xs whitespace-nowrap absolute left-1/2 -translate-x-1/2 -translate-y-1/2 top-[calc(50%+20px)] lg:top-[calc(50%+25px)]">
-            {hasEvent && (
-              <Countdown
-                endsAt={
-                  currentBuildingFieldBuildingEvent.startsAt +
-                  currentBuildingFieldBuildingEvent.duration
-                }
-              />
-            )}
-            {!hasEvent && <span>{t(`BUILDINGS.${buildingId}.NAME`)}</span>}
-          </span>
+        className={clsx(
+          'pointer-events-auto absolute focus:outline-hidden focus:ring-2 focus:ring-black/80 dark:focus:ring-ring',
+          getLinkClassName(visualSpec),
         )}
-      </BuildingFieldLink>
-      <div className="absolute absolute-centering pointer-events-none">
+        {...linkProps}
+      />
+      <div
+        className={clsx(
+          'absolute left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none',
+          // Village buildings are close to each other on small screens
+          buildingFieldId > 18 && 'max-md:scale-[0.7]',
+        )}
+        style={{ top: `${getBadgeTop(buildingFieldId)}%` }}
+      >
         <BuildingUpgradeIndicator
           isHovered={isHovered}
           buildingField={buildingField}
@@ -119,6 +118,20 @@ const OccupiedBuildingFieldContent = ({
           buildingEvent={currentBuildingFieldBuildingEvent}
           onUpgrade={onUpgrade}
         />
+        {(hasEvent || shouldShowBuildingNames) && (
+          <span className="absolute top-full max-md:-mt-1.5 left-1/2 -translate-x-1/2 rounded-xs border border-border bg-background px-0.5 text-3xs whitespace-nowrap md:px-1 md:text-2xs">
+            {hasEvent ? (
+              <Countdown
+                endsAt={
+                  currentBuildingFieldBuildingEvent.startsAt +
+                  currentBuildingFieldBuildingEvent.duration
+                }
+              />
+            ) : (
+              t(`BUILDINGS.${buildingId}.NAME`)
+            )}
+          </span>
+        )}
       </div>
     </div>
   );

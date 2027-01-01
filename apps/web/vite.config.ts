@@ -93,6 +93,15 @@ const viteConfig = defineViteConfig({
           globIgnores: ['**/build.json', '**/sqlite3-worker1-*.js'],
           runtimeCaching: [
             {
+              urlPattern: ({ sameOrigin, url }) =>
+                sameOrigin && url.pathname.startsWith('/illustrations/'),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'illustrations',
+                expiration: { maxEntries: 200 },
+              },
+            },
+            {
               urlPattern: ({ request, sameOrigin, url }) =>
                 sameOrigin &&
                 request.mode === 'navigate' &&

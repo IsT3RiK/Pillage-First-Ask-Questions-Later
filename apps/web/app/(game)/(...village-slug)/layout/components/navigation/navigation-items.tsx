@@ -15,6 +15,7 @@ import {
   ReportsCounter,
 } from 'app/(game)/(...village-slug)/layout/components/counters/navigation-counters';
 import { TOOLTIP_DELAY_SHOW } from 'app/(game)/(...village-slug)/layout/constants';
+import { getNavigationIllustrationSrc } from 'app/(game)/utils/building-illustration-src';
 
 type NavigationSideItemProps = ComponentProps<'span'> & {
   counter?: ReactNode;
@@ -89,7 +90,7 @@ type NavigationIllustrationProps = {
 
 const NavigationIllustration = ({ page }: NavigationIllustrationProps) => (
   <img
-    src={`/illustrations/navigation/${page}.webp?v=${import.meta.env.VERSION}`}
+    src={getNavigationIllustrationSrc(page)}
     alt=""
     draggable={false}
     className="size-full select-none"

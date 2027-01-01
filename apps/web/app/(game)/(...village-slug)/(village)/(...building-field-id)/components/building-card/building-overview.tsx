@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { getBuildingDataForLevel } from '@pillage-first/game-assets/utils/buildings';
 import { BuildingCardContext } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/components/building-card/building-card';
 import { BuildingFieldContext } from 'app/(game)/(...village-slug)/(village)/(...building-field-id)/providers/building-field-context';
+import { useTribe } from 'app/(game)/(...village-slug)/hooks/use-tribe';
 import { InformationPopover } from 'app/(game)/components/information-popover';
 import { SectionHeader } from 'app/(game)/components/section-header';
+import { getBuildingIllustrationSrc } from 'app/(game)/utils/building-illustration-src';
 import { Text } from 'app/components/text';
 
 export const BuildingOverview = ({ children }: PropsWithChildren) => {
   const { t } = useTranslation();
+  const tribe = useTribe();
   const { buildingId, buildingInstanceNumber } = use(BuildingCardContext);
   const { actualLevel, virtualLevel, isUpgrading, isDowngrading } =
     use(BuildingFieldContext);
@@ -24,9 +27,28 @@ export const BuildingOverview = ({ children }: PropsWithChildren) => {
       ? `${buildingInstanceNumber}. ${buildingName}`
       : buildingName;
 
+  const illustrationSrc = getBuildingIllustrationSrc(buildingId, {
+    // Buildings that don't exist yet should show what they'll look like
+    level: Math.max(1, actualLevel),
+    tribe,
+  });
+
   return (
     <section className="flex flex-col gap-2">
-      <SectionHeader title={<Text as="h2">{buildingHeading}</Text>}>
+      <SectionHeader
+        title={
+          <span className="flex items-center gap-3">
+            {illustrationSrc && (
+              <img
+                src={illustrationSrc}
+                alt=""
+                className="size-16 shrink-0 object-contain lg:size-24"
+              />
+            )}
+            <Text as="h2">{buildingHeading}</Text>
+          </span>
+        }
+      >
         {children}
         <InformationPopover ariaLabel={t(`BUILDINGS.${building.id}.NAME`)}>
           <Text>{t(`BUILDINGS.${building.id}.DESCRIPTION`)}</Text>
