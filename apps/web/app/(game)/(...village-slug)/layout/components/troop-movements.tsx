@@ -1,15 +1,14 @@
 import { clsx } from 'clsx';
 import { Suspense, use, useMemo } from 'react';
-import { Link } from 'react-router';
 import type { TroopMovementCategory } from '@pillage-first/types/dtos/troop-movement';
-import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { useVillageBuilding } from 'app/(game)/(...village-slug)/hooks/current-village/use-village-building';
 import { useVillageTroopMovementStats } from 'app/(game)/(...village-slug)/hooks/troops/use-village-troop-movement-stats';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
 import { useGameLayoutState } from 'app/(game)/(...village-slug)/hooks/use-game-layout-state';
+import { MerchantMovements } from 'app/(game)/(...village-slug)/layout/components/merchant-movements';
+import { MovementBadge } from 'app/(game)/(...village-slug)/layout/components/movement-badge';
 import { GameLayoutContext } from 'app/(game)/(...village-slug)/providers/game-layout-context';
 import { Icon } from 'app/components/icon';
-import { Separator } from 'app/components/ui/separator';
 
 type TroopMovementProps = {
   type: TroopMovementCategory | 'huntingParty' | 'gatheringTrip';
@@ -24,9 +23,9 @@ const TroopMovement = ({
   earliestResolvesAt,
   href,
 }: TroopMovementProps) => {
-  const content = (
-    <div className="inline-flex gap-1 bg-background border-2 border-l-0 items-center rounded-r-xs border-border/80 py-0.5 px-2 lg:py-1 shadow-sm font-semibold text-xs lg:text-base transition-colors">
-      <span className="inline-flex gap-2 min-w-16">
+  return (
+    <MovementBadge
+      icon={
         <Icon
           type={type}
           shouldShowTooltip={false}
@@ -35,27 +34,12 @@ const TroopMovement = ({
             type === 'offensiveMovementIncoming' && 'animate-scale-pulse',
           )}
         />
-        <Countdown endsAt={earliestResolvesAt} />
-      </span>
-      <Separator orientation="vertical" />
-      <span className="inline-flex min-w-4 lg:min-w-6 justify-end">
-        {count > 9 ? '9+' : count}
-      </span>
-    </div>
+      }
+      count={count}
+      earliestResolvesAt={earliestResolvesAt}
+      href={href}
+    />
   );
-
-  if (href) {
-    return (
-      <Link
-        to={href}
-        relative="path"
-      >
-        {content}
-      </Link>
-    );
-  }
-
-  return content;
 };
 
 const HuntersLodgeHuntMovement = () => {
@@ -175,6 +159,9 @@ const TroopMovementsContent = () => {
           href={rallyPointLink}
         />
       )}
+      <Suspense fallback={null}>
+        <MerchantMovements />
+      </Suspense>
     </aside>
   );
 };

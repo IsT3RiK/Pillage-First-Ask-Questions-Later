@@ -67,6 +67,16 @@ export const getResourceInputMax = ({
   return Math.min(availableResources[resource], remainingCapacity);
 };
 
+export const getLowerResources = (
+  a: ResourcesType,
+  b: ResourcesType,
+): ResourcesType => ({
+  wood: Math.min(a.wood, b.wood),
+  clay: Math.min(a.clay, b.clay),
+  iron: Math.min(a.iron, b.iron),
+  wheat: Math.min(a.wheat, b.wheat),
+});
+
 export const clampResourceAmount = (value: string, maxAmount: number) => {
   if (value === '') {
     return 0;

@@ -19,7 +19,15 @@ import {
 } from '@pillage-first/game-assets/utils/buildings';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
+import {
+  ScheduledUpgradeWarning,
+  ScheduledUpgradeWarningIcon,
+} from 'app/(game)/(...village-slug)/components/scheduled-upgrade-warning';
 import { useConstructionQueue } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue';
+import {
+  type ScheduledBuildingUpgradeReadiness,
+  useScheduledBuildingUpgradeReadiness,
+} from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrade-readiness';
 import type { ScheduledBuildingUpgrade } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrades';
 import { useComputedEffect } from 'app/(game)/(...village-slug)/hooks/use-computed-effect';
 import { useCountdown } from 'app/(game)/(...village-slug)/hooks/use-countdown';
@@ -133,7 +141,12 @@ const CompactBuildingImage = ({
   );
 };
 
-type ConstructionQueueBuildingProps = {
+type ReadinessProps = {
+  readiness?: ScheduledBuildingUpgradeReadiness;
+  readinessMessage?: string;
+};
+
+type ConstructionQueueBuildingProps = ReadinessProps & {
   buildingEvent: BuildingUpgradeQueueEntry;
   isDragging?: boolean;
   dragHandlers?: ConstructionQueueDragHandlers;
@@ -146,6 +159,8 @@ const ConstructionQueueBuilding = ({
   isDragging = false,
   dragHandlers,
   dropTargetStatus,
+  readiness,
+  readinessMessage,
   onCancel,
 }: ConstructionQueueBuildingProps) => {
   const { t } = useTranslation();
@@ -226,6 +241,12 @@ const ConstructionQueueBuilding = ({
         {scheduledEventCost && (
           <ConstructionQueueCost resources={scheduledEventCost} />
         )}
+        {readiness && readinessMessage && (
+          <ScheduledUpgradeWarning
+            message={readinessMessage}
+            readiness={readiness}
+          />
+        )}
       </div>
 
       <button
@@ -239,7 +260,7 @@ const ConstructionQueueBuilding = ({
   );
 };
 
-type CompactConstructionQueueBuildingProps = {
+type CompactConstructionQueueBuildingProps = ReadinessProps & {
   buildingEvent: BuildingUpgradeQueueEntry;
   isDragging: boolean;
   isSelected: boolean;
@@ -255,6 +276,8 @@ const CompactConstructionQueueBuilding = ({
   onClick,
   dragHandlers,
   dropTargetStatus,
+  readiness,
+  readinessMessage,
 }: CompactConstructionQueueBuildingProps) => {
   const { t } = useTranslation();
   const isScheduledEvent = buildingEvent.type === 'scheduledBuildingUpgrade';
@@ -275,6 +298,8 @@ const CompactConstructionQueueBuilding = ({
           ? 'touch-none cursor-grab active:cursor-grabbing'
           : 'cursor-pointer',
       )}
+      data-tooltip-content={readinessMessage}
+      data-tooltip-id={readinessMessage ? 'general-tooltip' : undefined}
       onClick={onClick}
       onPointerCancel={isScheduledEvent ? dragHandlers.onDragEnd : undefined}
       onPointerDown={
@@ -289,6 +314,12 @@ const CompactConstructionQueueBuilding = ({
       {isScheduledEvent ? (
         <>
           <CompactBuildingImage buildingEvent={buildingEvent} />
+          {readiness && readinessMessage && (
+            <ScheduledUpgradeWarningIcon
+              className="absolute top-0 right-0 size-3.5 rounded-bl-xs bg-background"
+              readiness={readiness}
+            />
+          )}
           <LuGripVertical className="absolute bottom-0 right-0 text-xs text-muted-foreground" />
         </>
       ) : (
@@ -304,7 +335,7 @@ const CompactConstructionQueueBuilding = ({
   );
 };
 
-type ConstructionQueueEventSlotProps = {
+type ConstructionQueueEventSlotProps = ReadinessProps & {
   event: BuildingUpgradeQueueEntry;
   showDetails: boolean;
   draggedId: number | null;
@@ -324,6 +355,8 @@ const ConstructionQueueEventSlot = ({
   selectedEventKey,
   dragHandlers,
   validDropTargetIds,
+  readiness,
+  readinessMessage,
   onCancel,
   onSelect,
 }: ConstructionQueueEventSlotProps) => {
@@ -346,6 +379,8 @@ const ConstructionQueueEventSlot = ({
           dragHandlers={dragHandlers}
           isDragging={isDragging}
           onCancel={onCancel}
+          readiness={readiness}
+          readinessMessage={readinessMessage}
         />
       ) : (
         <CompactConstructionQueueBuilding
@@ -355,6 +390,8 @@ const ConstructionQueueEventSlot = ({
           isDragging={isDragging}
           isSelected={eventKey === selectedEventKey}
           onClick={() => onSelect(event)}
+          readiness={readiness}
+          readinessMessage={readinessMessage}
         />
       )}
     </li>
@@ -466,6 +503,21 @@ const ConstructionQueueContent = ({
     reorderScheduledBuildingUpgrades,
   );
 
+  const { readinessById, getReadinessTooltip } =
+    useScheduledBuildingUpgradeReadiness(orderedScheduledEvents);
+
+  const getReadinessProps = (
+    event: BuildingUpgradeQueueEntry,
+  ): ReadinessProps => {
+    if (event.type !== 'scheduledBuildingUpgrade') {
+      return {};
+    }
+
+    const readiness = readinessById.get(event.id);
+
+    return { readiness, readinessMessage: getReadinessTooltip(readiness) };
+  };
+
   const totalScheduledConstructionCost = useMemo(
     () => getTotalBuildingUpgradeCost(orderedScheduledEvents),
     [orderedScheduledEvents],
@@ -512,6 +564,7 @@ const ConstructionQueueContent = ({
         selectedEventKey={selectedEventKey}
         showDetails={showDetails}
         validDropTargetIds={validDropTargetIds}
+        {...getReadinessProps(slot.event)}
       />
     ) : (
       <li key={slot.id}>
@@ -534,6 +587,7 @@ const ConstructionQueueContent = ({
           buildingEvent={selectedEvent}
           isDragging={false}
           onCancel={cancelBuildingUpgradeQueueEntry}
+          {...getReadinessProps(selectedEvent)}
         />
       )}
       {isExtended && (
