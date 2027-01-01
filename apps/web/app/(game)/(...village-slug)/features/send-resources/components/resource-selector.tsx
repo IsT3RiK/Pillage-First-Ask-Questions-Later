@@ -1,3 +1,5 @@
+import { clsx } from 'clsx';
+import { useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import type {
@@ -13,18 +15,29 @@ import { useIntl } from 'app/hooks/use-intl';
 import {
   clampResourceAmount,
   emptyResources,
+  getLowerResources,
   getResourceInputMax,
   getTotalResources,
   resourceTypes,
   splitResourcesEvenly,
 } from '../utils/resources';
 import type { MarketplaceSendResourcesFormValues } from '../utils/schema';
+import {
+  getFillAllocation,
+  getOverflow,
+  type TargetRoom,
+} from '../utils/target-room';
+import { ResourceAmounts } from './resource-amounts';
 
 type ResourceSelectorProps = {
   availableLabel?: string;
   availableResources: ResourcesType;
   merchantCapacity: number;
+  // The most that can leave without cancelling a queued upgrade.
+  safeResources?: ResourcesType | null;
   selectedResources: ResourcesType;
+  // Leave undefined to hide the room figures; null means not known yet.
+  targetRoom?: TargetRoom | null;
   totalCapacity: number;
 };
 
@@ -32,12 +45,18 @@ export const ResourceSelector = ({
   availableLabel,
   availableResources,
   merchantCapacity,
+  safeResources,
   selectedResources,
+  targetRoom,
   totalCapacity,
 }: ResourceSelectorProps) => {
   const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const form = useFormContext<MarketplaceSendResourcesFormValues>();
+  const [lastFill, setLastFill] = useState<{
+    allocation: ResourcesType;
+    full: ResourcesType;
+  } | null>(null);
   const resolvedAvailableLabel = availableLabel ?? t('Available');
 
   const setResources = (resources: ResourcesType) => {
@@ -46,6 +65,39 @@ export const ResourceSelector = ({
       shouldDirty: true,
     });
   };
+
+  // One-click fills leave the build queue enough to go ahead. `full` is the
+  // same fill without that limit, for the "Fill anyway" button.
+  const fillWithin = (
+    getAllocation: (limits: ResourcesType) => ResourcesType,
+  ) => {
+    const full = getAllocation(availableResources);
+    const allocation = safeResources
+      ? getAllocation(getLowerResources(availableResources, safeResources))
+      : full;
+
+    setResources(allocation);
+    setLastFill({ allocation, full });
+  };
+
+  const fillToCapacity = (limits: ResourcesType) =>
+    targetRoom
+      ? getFillAllocation({
+          availableResources: limits,
+          targetRoom,
+          totalCapacity,
+        })
+      : emptyResources;
+
+  // Hidden again as soon as an amount is edited.
+  const keptBack =
+    lastFill &&
+    resourceTypes.every(
+      (resource) =>
+        selectedResources[resource] === lastFill.allocation[resource],
+    )
+      ? getOverflow(lastFill.full, lastFill.allocation)
+      : emptyResources;
 
   const setResourceAmount = (resource: Resource, value: number) => {
     form.setValue(`resources.${resource}`, value, { shouldValidate: true });
@@ -67,7 +119,20 @@ export const ResourceSelector = ({
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div className="col-span-full flex justify-start gap-2">
+      <div className="col-span-full flex flex-wrap justify-start gap-2">
+        {targetRoom !== undefined && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={
+              getTotalResources(fillToCapacity(availableResources)) === 0
+            }
+            onClick={() => fillWithin(fillToCapacity)}
+          >
+            {t('Fill to capacity')}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -77,9 +142,7 @@ export const ResourceSelector = ({
             !resourceTypes.some((resource) => availableResources[resource] >= 1)
           }
           onClick={() =>
-            setResources(
-              splitResourcesEvenly(availableResources, totalCapacity),
-            )
+            fillWithin((limits) => splitResourcesEvenly(limits, totalCapacity))
           }
         >
           {t('Split evenly')}
@@ -89,7 +152,10 @@ export const ResourceSelector = ({
           variant="outline"
           size="sm"
           disabled={getTotalResources(selectedResources) === 0}
-          onClick={() => setResources({ ...emptyResources })}
+          onClick={() => {
+            setResources({ ...emptyResources });
+            setLastFill(null);
+          }}
         >
           {t('Clear')}
         </Button>
@@ -171,11 +237,44 @@ export const ResourceSelector = ({
                   {resolvedAvailableLabel}:{' '}
                   {formatNumber(availableResources[resource])}
                 </Text>
+                {targetRoom && (
+                  <Text
+                    className={clsx(
+                      'text-xs',
+                      selectedAmount > targetRoom.room[resource]
+                        ? 'text-warning'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {t('Room on arrival')}:{' '}
+                    {formatNumber(targetRoom.room[resource])}
+                  </Text>
+                )}
               </FormItem>
             )}
           />
         );
       })}
+      {lastFill && getTotalResources(keptBack) > 0 && (
+        <div
+          role="status"
+          className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums"
+        >
+          <span>{t('Kept back for your build queue:')}</span>
+          <ResourceAmounts resources={keptBack} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setResources(lastFill.full);
+              setLastFill(null);
+            }}
+          >
+            {t('Fill anyway')}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

@@ -13,8 +13,12 @@ import {
 import { Slider } from 'app/components/ui/slider';
 import { useIntl } from 'app/hooks/use-intl';
 import { useSendResourcesForm } from '../hooks/use-send-resources-form';
+import { getLowerResources, getTotalResources } from '../utils/resources';
+import { getFillAllocation, getOverflow } from '../utils/target-room';
 import type { VillageOption } from '../utils/villages';
 import { ResourceTransferConfirmationContent } from './confirmation-modal';
+import { QueueImpactWarning } from './queue-impact-warning';
+import { ResourceAmounts } from './resource-amounts';
 import { ResourceSelector } from './resource-selector';
 import { TargetVillageSelector } from './target-village-selector';
 
@@ -44,6 +48,7 @@ export const SendResourcesFormContent = ({
   const { formatNumber } = useIntl();
   const { t } = useTranslation();
   const {
+    affectedUpgrades,
     availableMerchantAmount,
     availableResources,
     canSubmit,
@@ -51,10 +56,43 @@ export const SendResourcesFormContent = ({
     marketplaceLevel,
     merchant,
     onFormSubmit,
+    repeatCount,
+    safeResources,
     selectedResources,
+    targetRoom,
+    targetVillage,
     targetVillages,
     totalCapacity,
   } = formState;
+
+  const overflow = targetRoom
+    ? getOverflow(selectedResources, targetRoom.room)
+    : null;
+  const hasOverflow = overflow !== null && getTotalResources(overflow) > 0;
+  const hasReservedRoom =
+    targetRoom !== null && getTotalResources(targetRoom.reserved) > 0;
+
+  const reducedResources = safeResources
+    ? getLowerResources(selectedResources, safeResources)
+    : selectedResources;
+
+  // Refills the space the reduction freed, never more than was selected.
+  const rebalancedResources =
+    safeResources && targetRoom
+      ? getFillAllocation({
+          availableResources: getLowerResources(
+            availableResources,
+            safeResources,
+          ),
+          minimumResources: reducedResources,
+          targetRoom,
+          totalCapacity: getTotalResources(selectedResources),
+        })
+      : null;
+  const canRebalance =
+    rebalancedResources !== null &&
+    getTotalResources(rebalancedResources) >
+      getTotalResources(reducedResources);
 
   return (
     <>
@@ -73,9 +111,53 @@ export const SendResourcesFormContent = ({
           <ResourceSelector
             availableResources={availableResources}
             merchantCapacity={merchant.merchantCapacity}
+            safeResources={safeResources}
             selectedResources={selectedResources}
+            targetRoom={targetRoom}
             totalCapacity={totalCapacity}
           />
+
+          {affectedUpgrades.length > 0 && (
+            <QueueImpactWarning
+              affectedUpgrades={affectedUpgrades}
+              onApply={(resources) =>
+                form.setValue('resources', resources, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+              reducedResources={reducedResources}
+              rebalancedResources={canRebalance ? rebalancedResources : null}
+            />
+          )}
+
+          {hasOverflow && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-warning tabular-nums"
+            >
+              <span>
+                {t("Won't fit in {{villageName}} and may be lost:", {
+                  villageName: targetVillage?.name,
+                })}
+              </span>
+              <ResourceAmounts resources={overflow} />
+            </div>
+          )}
+
+          {hasReservedRoom && (
+            <Text className="text-xs text-muted-foreground">
+              {t('Room on arrival leaves space for deliveries landing later.')}
+            </Text>
+          )}
+
+          {targetRoom && repeatCount > 1 && (
+            <Text className="text-xs text-muted-foreground">
+              {t(
+                'Room on arrival is for the first trip. Repeat trips may not fit.',
+              )}
+            </Text>
+          )}
 
           <div className="flex gap-4">
             <TargetVillageSelector

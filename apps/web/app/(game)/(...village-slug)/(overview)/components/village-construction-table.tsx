@@ -5,7 +5,9 @@ import { IoIosArrowRoundForward } from 'react-icons/io';
 import { LuConstruction } from 'react-icons/lu';
 import { MAX_BUILDING_QUEUE_LENGTH } from '@pillage-first/game-assets/utils/buildings';
 import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
+import { ScheduledUpgradeWarning } from 'app/(game)/(...village-slug)/components/scheduled-upgrade-warning';
 import { useConstructionQueue } from 'app/(game)/(...village-slug)/hooks/construction/use-construction-queue';
+import { useScheduledBuildingUpgradeReadiness } from 'app/(game)/(...village-slug)/hooks/construction/use-scheduled-building-upgrade-readiness';
 import { getBuildingUpgradeQueueEntryKey } from 'app/(game)/(...village-slug)/providers/current-village-building-queue-context';
 import { Button } from 'app/components/ui/button';
 import {
@@ -20,6 +22,8 @@ import {
 export const VillageConstructionTable = () => {
   const { t } = useTranslation();
   const { getSlots, cancelBuildingUpgradeQueueEntry } = useConstructionQueue();
+  const { readinessById, getReadinessTooltip } =
+    useScheduledBuildingUpgradeReadiness();
   const slots = getSlots().slice(0, MAX_BUILDING_QUEUE_LENGTH);
 
   return (
@@ -36,6 +40,12 @@ export const VillageConstructionTable = () => {
         <TableBody>
           {slots.map((slot) => {
             if (slot.type === 'building') {
+              const readiness =
+                slot.event.type === 'scheduledBuildingUpgrade'
+                  ? readinessById.get(slot.event.id)
+                  : undefined;
+              const readinessMessage = getReadinessTooltip(readiness);
+
               return (
                 <TableRow key={getBuildingUpgradeQueueEntryKey(slot.event)}>
                   <TableCell>
@@ -53,6 +63,11 @@ export const VillageConstructionTable = () => {
                     {'startsAt' in slot.event ? (
                       <Countdown
                         endsAt={slot.event.startsAt + slot.event.duration}
+                      />
+                    ) : readiness && readinessMessage ? (
+                      <ScheduledUpgradeWarning
+                        message={readinessMessage}
+                        readiness={readiness}
                       />
                     ) : (
                       t('In queue')

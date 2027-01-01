@@ -1,6 +1,5 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { GameEvent } from '@pillage-first/types/models/game-event';
 import type { Resources as ResourcesType } from '@pillage-first/types/models/resource';
 import { tileIdToCoordinates } from '@pillage-first/utils/map';
 import { OverflowContainer } from 'app/(game)/(...village-slug)/components/building-layout';
@@ -8,6 +7,10 @@ import { Countdown } from 'app/(game)/(...village-slug)/components/countdown';
 import { Resources } from 'app/(game)/(...village-slug)/components/resources';
 import { useCurrentVillage } from 'app/(game)/(...village-slug)/hooks/current-village/use-current-village';
 import { useEventsByType } from 'app/(game)/(...village-slug)/hooks/use-events-by-type';
+import {
+  groupMerchantMovements,
+  type MerchantMovementEvent,
+} from 'app/(game)/(...village-slug)/utils/merchant-movements';
 import { useServer } from 'app/(game)/hooks/use-server';
 import { Text } from 'app/components/text';
 import {
@@ -19,10 +22,6 @@ import {
   TableRow,
 } from 'app/components/ui/table';
 import { useIntl } from 'app/hooks/use-intl';
-
-const getResourceTotal = (resources: ResourcesType) => {
-  return resources.wood + resources.clay + resources.iron + resources.wheat;
-};
 
 const getResourceList = (resources: ResourcesType) => {
   return [resources.wood, resources.clay, resources.iron, resources.wheat];
@@ -68,8 +67,6 @@ const TileMapLink = ({
     </Text>
   );
 };
-
-type MerchantMovementEvent = GameEvent<'resourceTransfer'>;
 
 const MerchantMovementTableSection = ({
   title,
@@ -189,30 +186,16 @@ export const MerchantMovementTable = () => {
     useEventsByType('resourceTransfer');
   const { mapSize } = useServer();
 
-  const incomingMerchantEvents = resourceTransferEvents.filter((event) => {
-    return (
-      event.targetVillageId === currentVillage.id &&
-      getResourceTotal(event.resources) > 0
-    );
-  });
-  const outgoingMerchantEvents = resourceTransferEvents.filter((event) => {
-    return (
-      event.villageId === currentVillage.id &&
-      getResourceTotal(event.resources) > 0
-    );
-  });
-  const returningMerchantEvents = resourceTransferEvents.filter((event) => {
-    return (
-      event.villageId === currentVillage.id &&
-      getResourceTotal(event.resources) === 0
-    );
-  });
+  const { incoming, outgoing, returning } = groupMerchantMovements(
+    resourceTransferEvents,
+    currentVillage.id,
+  );
 
   return (
     <div className="space-y-4">
       <MerchantMovementTableSection
         title={t('Incoming merchants')}
-        events={incomingMerchantEvents}
+        events={incoming}
         emptyMessage={t('No incoming merchants are currently on the way')}
         currentVillageId={currentVillage.id}
         mapSize={mapSize}
@@ -220,14 +203,14 @@ export const MerchantMovementTable = () => {
       />
       <MerchantMovementTableSection
         title={t('Outgoing merchants')}
-        events={outgoingMerchantEvents}
+        events={outgoing}
         emptyMessage={t('No outgoing merchants are currently on the way')}
         currentVillageId={currentVillage.id}
         mapSize={mapSize}
       />
       <MerchantMovementTableSection
         title={t('Returning merchants')}
-        events={returningMerchantEvents}
+        events={returning}
         emptyMessage={t('No merchants are currently returning')}
         currentVillageId={currentVillage.id}
         mapSize={mapSize}
